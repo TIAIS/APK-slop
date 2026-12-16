@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APK-listan</title>
+<meta name="claude:search" content="A Swedish drinks price explorer that ranks Systembolaget products by APK, alcohol per krona. Tick categories such as white wine, lager, IPA and rum, filter by price, strength and assortment, and sort the list. A row of glasses filled by value sits on a deep wine-red header above a white ranked list. Also known as an APK calculator or alkohol per krona list.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0913);--ink:light-dark(#2a0a1a,#fbeaf0);--dim:light-dark(#74505f,#c9a3b3);--line:light-dark(#ecdce3,#472134);--soft:light-dark(#fbf1f4,#2c1020);--wine:#4a0d2b;--hot:light-dark(#c8102e,#ff8f8f);--on:light-dark(#4a0d2b,#ffd3dc);--onk:light-dark(#fff,#3a0a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ff6b81;outline-offset:2px}
+a{color:inherit;overflow-wrap:anywhere}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--wine);color:#fff;padding-top:clamp(22px,3.5vw,44px)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+header p{margin-top:8px;color:#f6cfdb;max-width:62ch}
+#bar{display:flex;gap:clamp(6px,1.5vw,20px);align-items:stretch;overflow-x:auto;margin-top:20px;padding-bottom:20px}
+#bar a{flex:1 0 104px;text-decoration:none;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:12px;padding:8px 4px}
+#bar a:hover{background:#ffffff14}
+#bar svg{height:clamp(110px,14vw,160px);width:100%}
+#bar b{font-size:26px;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+#bar span{font-weight:600;font-size:15px;line-height:1.25}#bar small{font-size:13px;line-height:1.3;color:#f6cfdb;margin-top:2px}
+</style>
+<header><div class="in">
+<h1>Mest alkohol per krona</h1>
+<p>Kryssa i vad du är sugen på. Varje glas visar bästa APK i en av dina kategorier.</p>
+<div id="bar" aria-label="Bästa APK per vald kategori"></div>
+</div></header>
+<style>
+#note{background:#ffd3dc;color:#3a0a22;font-size:15px}#note .in{padding-block:10px;display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between}
+#note a{font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-block:24px 56px}
+@media(min-width:900px){main{grid-template-columns:310px minmax(0,1fr);gap:44px}}
+fieldset{border:0;margin:0 0 18px;padding:0}legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px 0 10px;border:1px solid var(--line);border-radius:22px;cursor:pointer;font-size:15px;background:var(--bg)}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips i{width:14px;height:14px;border-radius:50%;background:var(--c);border:1px solid #0003}
+.chips label:hover{background:var(--soft)}
+.chips label:has(:checked){background:var(--on);color:var(--onk);border-color:var(--on)}
+.chips label:has(:focus-visible){outline:3px solid #ff6b81;outline-offset:2px}
+.f{height:44px;width:100%;border:1px solid var(--dim);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.ck input{width:20px;height:20px;accent-color:#c8102e;flex:none}
+summary{cursor:pointer;font-weight:700;font-size:20px;min-height:44px;display:flex;align-items:center;justify-content:space-between}
+summary::after{content:'Visa';font-size:15px;font-weight:600;text-decoration:underline}details[open]>summary::after{content:'Dölj'}
+.b{min-height:44px;border-radius:22px;border:1px solid var(--on);background:none;color:var(--on);padding:0 18px;font-weight:600;cursor:pointer}
+.b:hover{background:var(--soft)}
+</style>
+<div id="note"><div class="in"><span id="age">Hämtar sortimentet …</span><a href="#uppdatera">Om priserna</a></div></div>
+<main class="in">
+<details id="filt" open><summary>Kategorier och filter</summary>
+<div id="cats"></div>
+<button class="b" id="none" type="button">Rensa kategorier</button>
+<div style="height:20px"></div>
+<div class="two">
+<label><span class="lab">Pris från, kr</span><input class="f" id="pmin" type="number" min="0" inputmode="decimal"></label>
+<label><span class="lab">Pris till, kr</span><input class="f" id="pmax" type="number" min="0" inputmode="decimal"></label>
+<label><span class="lab">Alkohol från, %</span><input class="f" id="amin" type="number" min="0" step=".1" inputmode="decimal"></label>
+<label><span class="lab">Alkohol till, %</span><input class="f" id="amax" type="number" min="0" step=".1" inputmode="decimal"></label>
+</div>
+<label><span class="lab">Förpackning</span><select class="f" id="pack"></select></label>
+<div style="height:14px"></div>
+<label class="ck"><input type="checkbox" id="order">Visa även ordervaror</label>
+<label class="ck"><input type="checkbox" id="out">Visa även slutsålda</label>
+<label class="ck"><input type="checkbox" id="fee">Räkna in pant i priset</label>
+</details>
+<style>
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.top label:first-child{flex:1 1 220px}.top label{flex:1 1 150px}
+#count{margin:16px 0 4px;color:var(--dim)}
+ol{list-style:none;margin:0;padding:0}
+li a{display:grid;grid-template-columns:34px minmax(0,1fr) 84px 76px;gap:2px 12px;align-items:center;padding:13px 0;border-top:1px solid var(--line);text-decoration:none}
+li a:hover{background:var(--soft)}
+.n{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
+.t b{font-size:18px;line-height:1.25;display:block;overflow-wrap:anywhere}.t small{font-size:14px;color:var(--dim);display:block;line-height:1.4}
+.p{text-align:right;font-variant-numeric:tabular-nums}.p small{display:block;font-size:13px;color:var(--dim)}
+.a{text-align:right;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.m{grid-column:2/-1;height:7px;border-radius:4px;background:var(--soft);margin-top:6px;overflow:hidden}.m i{display:block;height:100%;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 1px #0002}
+.head{display:grid;grid-template-columns:34px minmax(0,1fr) 84px 76px;gap:12px;font-size:14px;color:var(--dim);padding:6px 0;text-align:right}.head :nth-child(2){text-align:left}
+@media(max-width:480px){li a,.head{grid-template-columns:24px minmax(0,1fr) 68px 56px;column-gap:8px}.a{font-size:22px}}
+@media(max-width:300px){.head{display:none}li a{grid-template-columns:minmax(0,1fr) auto}.n{display:none}.t{grid-column:1/-1}.p{text-align:left}.m{grid-column:1/-1}.chips label{padding:0 10px 0 8px}.two{grid-template-columns:minmax(0,1fr)}}
+#more{width:100%;margin-top:16px}
+</style>
+<section aria-label="Resultat">
+<div class="top">
+<label><span class="lab">Sök</span><input class="f" id="q" type="search" placeholder="Namn, land eller stil"></label>
+<label><span class="lab">Sortera på</span><select class="f" id="sort"><option value="apk">APK, högst först<option value="apk2">APK, lägst först<option value="pr">Pris, lägst först<option value="pr2">Pris, högst först<option value="lit">Literpris, lägst först<option value="abv">Alkoholhalt, högst först<option value="name">Namn, A till Ö</select></label>
+</div>
+<p id="count" role="status"></p>
+<div class="head"><span></span><span>Dryck</span><span>Pris</span><span>APK</span></div>
+<ol id="list"></ol>
+<button class="b" id="more" type="button" hidden>Visa 50 till</button>
+</section>
+</main>
+<style>
+#uppdatera{background:var(--soft);padding-block:clamp(28px,4vw,52px)}
+#uppdatera .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 56px}
+h2{font-size:26px;line-height:1.15;margin-bottom:10px}section p+p{margin-top:10px}
+#uppdatera p{max-width:62ch}.eq{font-size:20px;font-weight:600;color:var(--hot)}
+footer{background:var(--wine);color:#f6cfdb;font-size:15px}footer .in{padding-block:24px}footer p{max-width:80ch}
+</style>
+<section id="uppdatera"><div class="in">
+<div><h2>Så räknas APK</h2>
+<p class="eq">volym i cl × alkohol i % ÷ pris i kr</p>
+<p id="ex"></p>
+<p>Ett högre tal ger mer alkohol för pengarna. Dela med 10 för att få ml ren alkohol per krona. Alkoholfritt och presentartiklar är inte med.</p></div>
+<div><h2>Priserna uppdateras varje natt</h2>
+<p>Systembolaget har stängt sitt öppna produkt-API. Priserna kommer därför från det fristående projektet <a href="https://github.com/C4illin/systembolaget-data">systembolaget-data</a>, som samlar sortimentet varje natt.</p>
+<p>Om hämtningen misslyckas ligger de senaste priserna kvar. Datumet högst upp visar hur färska de är.</p></div>
+</div></section>
+<footer><div class="in"><p>Fristående sida utan koppling till Systembolaget. Priser och tillgång kan ha ändrats, så kontrollera alltid på systembolaget.se. Åldersgränsen där är 20 år. Alkohollinjen når du på 020-84 44 48.</p></div></footer>
+<script>
+{
+// --- norm start
+const C={ // nyckel: [grupp, namn, färg, glas]
+vitt:['Vin','Vitt vin','#f0df8a','w'],rott:['Vin','Rött vin','#b3173f','w'],rose:['Vin','Rosévin','#ff9fae','w'],mouss:['Vin','Mousserande','#f7e9b0','f'],stark:['Vin','Starkvin & vermouth','#a5432a','w'],glogg:['Vin','Glögg','#8f1d2c','t'],ovin:['Vin','Övrigt vin','#d98a6a','w'],lada:['Vin','Blandlådor','#c86b86','w'],
+lager:['Öl','Ljus lager','#f6c443','b'],mlager:['Öl','Mörk lager','#a3582a','b'],ipa:['Öl','IPA','#ee9a35','b'],ale:['Öl','Annan ale','#c9702c','b'],stout:['Öl','Porter & stout','#5b3426','b'],vete:['Öl','Veteöl','#f3d488','b'],sur:['Öl','Suröl','#f08a8a','b'],ool:['Öl','Övrig öl','#d9a35a','b'],
+whisky:['Sprit','Whisky','#d58a2e','t'],rom:['Sprit','Rom','#a9552a','t'],gin:['Sprit','Gin','#cfe6ea','t'],vodka:['Sprit','Vodka & brännvin','#e3eef2','t'],tequila:['Sprit','Tequila & mezcal','#ecd9a0','t'],konjak:['Sprit','Cognac & brandy','#c26a2b','t'],akvavit:['Sprit','Akvavit','#f0dc9c','t'],likor:['Sprit','Likör','#d0527a','t'],osprit:['Sprit','Övrig sprit','#c9a58c','t'],
+cider:['Cider och blanddryck','Cider','#f2cf6b','b'],bland:['Cider och blanddryck','Blanddryck','#ff8fa3','b']};
+const cat=(a,b,c)=>{a=a||'';b=b||'';c=c||'';
+if(a==='Vin')return /^Vitt/.test(b)?'vitt':/^Rött/.test(b)?'rott':/^Ros/.test(b)?'rose':/^Mouss/.test(b)?'mouss':/^(Stark|Verm|Aper)/.test(b)?'stark':/^Glögg/.test(b)?'glogg':/låda|flera/.test(b)?'lada':'ovin';
+if(a==='Öl')return /^Ljus/.test(b)?'lager':/^Mell|^Mörk/.test(b)?'mlager':/^Ale/.test(b)?(/IPA/.test(c)?'ipa':'ale'):/^Porter/.test(b)?'stout':/^Vete/.test(b)?'vete':/^Syr/.test(b)?'sur':'ool';
+if(a==='Sprit')return /^Whisk/.test(b)?'whisky':/^Rom/.test(b)?'rom':/^Gin/.test(b)?'gin':/^Vodka/.test(b)?'vodka':/^Teq/.test(b)?'tequila':/^(Cogn|Armag|Calv|Grappa)/.test(b)?'konjak':/^Akv/.test(b)?'akvavit':/^Lik/.test(b)?'likor':'osprit';
+if(/^Cider/.test(a))return /^Cider/.test(b)?'cider':'bland'};
+const PK={Glasflaska:'Flaska','Lättare glasflaska':'Flaska',Returglas:'Flaska','PET-flaska':'PET-flaska',Burk:'Burk',Box:'Box',Multipack:'Flerpack'};
+const norm=raw=>{const d=Array.isArray(raw)?raw:raw.products||raw.data||raw.assortment;if(!Array.isArray(d))throw Error('format');
+const seen=new Set(),o=[];for(const p of d){const k=cat(p.categoryLevel1,p.categoryLevel2,p.categoryLevel3),nr=String(p.productNumber||'');
+if(!k||!nr||seen.has(nr)||p.isDiscontinued||!(+p.price>0)||!(+p.volume>0)||!(+p.alcoholPercentage>0))continue;seen.add(nr);
+o.push([nr,String(p.productNameBold||'').trim(),String(p.productNameThin||'').trim(),k,p.categoryLevel3||p.categoryLevel2||'',p.country||'',+p.volume,+p.alcoholPercentage,+p.price,+p.recycleFee||0,/^Order/.test(p.assortmentText||'')?1:0,PK[p.packagingLevel1]||'Övrigt',p.isCompletelyOutOfStock||p.isTemporaryOutOfStock?1:0,/à/.test(p.volumeText||'')?p.volumeText:''])}return o};
+// --- norm end
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=(x,d=0,m=d)=>x.toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:m});
+const kr=x=>nf(x,x%1?2:0);
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const txt=['q','pmin','pmax','amin','amax','pack','sort'],chk=['order','out','fee'];
+let D=[],n=50,S=ls.get('apk-f')||{};
+const sel=new Set((S.cats||['vitt','rott','lager','ipa','rom']).filter(k=>C[k]));
+$('cats').innerHTML=[...new Set(Object.values(C).map(c=>c[0]))].map(g=>`<fieldset><legend>${g}</legend><div class="chips">${Object.entries(C).filter(x=>x[1][0]===g).map(([k,c])=>`<label style="--c:${c[2]}"><input type="checkbox" id="c-${k}" value="${k}"${sel.has(k)?' checked':''}><i></i>${e(c[1])}</label>`).join('')}</div></fieldset>`).join('');
+$('pack').innerHTML='<option value="">Alla<option>Flaska<option>Box<option>Burk<option>PET-flaska<option>Flerpack<option>Övrigt';
+for(const i of txt)if(S[i])$(i).value=S[i];for(const i of chk)$(i).checked=!!S[i];
+if(innerWidth<900)$('filt').open=false;
+const G={w:['M18 8 C10 52 22 74 50 76 C78 74 90 52 82 8Z','M50 76V128M28 130H72',8,76],f:['M34 6 C30 60 36 84 50 88 C64 84 70 60 66 6Z','M50 88V128M32 130H68',6,88],b:['M22 8 L30 130 H70 L78 8Z','',8,130],t:['M18 50 L24 130 H76 L82 50Z','',50,130]};
+const glass=(k,f)=>{const[p,s,a,b]=G[C[k][3]],y=b-(b-a)*f;return `<svg viewBox="0 0 100 134" aria-hidden="true"><clipPath id="g-${k}"><path d="${p}"/></clipPath><g clip-path="url(#g-${k})"><path d="${p}" fill="#ffffff1c"/><rect y="${y}" width="100" height="134" fill="${C[k][2]}"/><rect y="${y}" width="100" height="${C[k][3]==='b'?7:2.5}" fill="#fff" opacity="${C[k][3]==='b'?.92:.55}"/><rect x="60" width="40" height="134" fill="#000" opacity=".09"/></g><path d="${p}${s}" fill="none" stroke="#ffe6ec" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
+const sorts={apk:(a,b)=>b.k-a.k,apk2:(a,b)=>a.k-b.k,pr:(a,b)=>a.pr-b.pr,pr2:(a,b)=>b.pr-a.pr,lit:(a,b)=>a.pr/a.v-b.pr/b.v,abv:(a,b)=>b.abv-a.abv,name:(a,b)=>a.name.localeCompare(b.name,'sv')};
+const num=i=>$(i).value===''?null:+$(i).value;
+const url=r=>'https://www.systembolaget.se/'+encodeURIComponent(r.nr);
+const vol=r=>r.vt||(r.v>=1000?nf(r.v/1000,0,2)+' liter':nf(r.v/10,0,1)+' cl');
+const draw=()=>{const fee=$('fee').checked,q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),a=num('pmin'),b=num('pmax'),c=num('amin'),d=num('amax'),pk=$('pack').value,or=$('order').checked,ou=$('out').checked,R=[];
+for(const x of D){if(sel.size&&!sel.has(x[3])||!or&&x[10]||!ou&&x[12]||pk&&x[11]!==pk)continue;const pr=x[8]+(fee?x[9]:0);
+if(a!==null&&pr<a||b!==null&&pr>b||c!==null&&x[7]<c||d!==null&&x[7]>d)continue;
+if(q.length){const h=(x[1]+' '+x[2]+' '+x[4]+' '+x[5]+' '+C[x[3]][1]+' '+x[0]).toLowerCase();if(!q.every(w=>h.includes(w)))continue}
+R.push({nr:x[0],name:x[1]||x[2],thin:x[1]?x[2]:'',c:x[3],st:x[4],land:x[5],v:x[6],abv:x[7],pr,fee:x[9],ord:x[10],out:x[12],vt:x[13],k:x[6]/10*x[7]/pr})}
+const best={};let mx=0;for(const r of R){if(!best[r.c]||r.k>best[r.c].k)best[r.c]=r;if(r.k>mx)mx=r.k}
+R.sort((x,y)=>sorts[$('sort').value](x,y)||y.k-x.k);
+const t=Object.values(best).sort((x,y)=>y.k-x.k).slice(0,8);
+$('bar').innerHTML=t.map(r=>`<a href="${url(r)}">${glass(r.c,.92*r.k/mx)}<b>${nf(r.k,1)}</b><span>${e(C[r.c][1])}</span><small>${e(r.name)}</small></a>`).join('')||'<p>Inget att hälla upp. Prova att ta bort ett filter.</p>';
+$('count').textContent=D.length?R.length?`${nf(R.length)} drycker${sel.size?'':' i alla kategorier'}`:'Inga drycker matchar. Prova fler kategorier eller ta bort ett filter.':'';
+$('list').innerHTML=R.slice(0,n).map((r,i)=>`<li><a href="${url(r)}" style="--c:${C[r.c][2]}"><span class="n">${i+1}</span><span class="t"><b>${e(r.name)}</b><small>${r.thin?e(r.thin)+'<br>':''}${e([r.st||C[r.c][1],r.land].filter(Boolean).join(', '))}<br>${e(vol(r))}, ${nf(r.abv,0,1)} %${r.ord?', ordervara':''}${r.out?', slut':''}</small></span><span class="p">${kr(r.pr)} kr<small>${nf(r.pr/r.v*1000)} kr/l</small>${!fee&&r.fee?`<small>+ ${kr(r.fee)} kr pant</small>`:''}</span><span class="a">${nf(r.k,1)}</span><span class="m"><i style="width:${r.k/mx*100}%"></i></span></a></li>`).join('');
+$('more').hidden=R.length<=n;
+const x=t[0];if(x)$('ex').textContent=`${x.name}: ${nf(x.v/10,0,1)} cl × ${nf(x.abv,0,1)} % ÷ ${kr(x.pr)} kr = ${nf(x.k,1)}`;
+const o={cats:[...sel]};for(const i of txt)o[i]=$(i).value;for(const i of chk)o[i]=$(i).checked;ls.set('apk-f',o)};
+const re=()=>{n=50;draw()};
+$('cats').addEventListener('change',v=>{const t=v.target;t.checked?sel.add(t.value):sel.delete(t.value);re()});
+$('none').onclick=()=>{sel.clear();for(const i of $('cats').querySelectorAll('input'))i.checked=false;re()};
+for(const i of txt)$(i).addEventListener('input',re);for(const i of chk)$(i).addEventListener('change',re);
+$('more').onclick=()=>{n+=50;draw()};
+const age=s=>$('age').textContent=s;
+const day=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const get=f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(f);return r.json()});
+get('products.json').then(j=>{D=j;re();return get('updated.json').then(u=>{const t=day(u.date),old=(Date.now()-t)/864e5>4;age(`Priserna hämtades ${t.toLocaleDateString('sv-SE',{day:'numeric',month:'long',year:'numeric'})}${old?' och kan ha ändrats':''}.`)}).catch(()=>age('Okänt datum för priserna.'))}).catch(()=>age('Sortimentet gick inte att hämta. Ladda om sidan.'));
+}
+</script></body></html>
